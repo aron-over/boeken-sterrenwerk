@@ -211,17 +211,20 @@ function parseBoekentips(raw){
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)){
+        // Elke tip los en defensief inlezen: één kapotte tip mag de hele catalogus niet breken.
+        const tekst = v => (v == null ? '' : (typeof v === 'string' ? v : String(v)));
         return parsed.map((item, idx) => {
           if (typeof item === 'string'){
             return { id: 'tip-' + idx, html: item, author: '', created_at: '' };
           }
+          if (!item || typeof item !== 'object') return null;
           return {
-            id: item.id || ('tip-' + idx + '-' + Date.now()),
-            html: item.html || item.text || '',
-            author: item.author || '',
-            created_at: item.created_at || ''
+            id: tekst(item.id) || ('tip-' + idx + '-' + Date.now()),
+            html: tekst(item.html || item.text),
+            author: tekst(item.author),
+            created_at: tekst(item.created_at)
           };
-        }).filter(t => t.html && t.html.trim().length > 0);
+        }).filter(t => t && t.html.trim().length > 0);
       }
     } catch (e) {
       console.warn('Fout bij parsen van boekentip JSON, val terug op platte tekst', e);
